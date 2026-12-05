@@ -130,6 +130,7 @@
   "squadtp.msg.revive_not_allowed": "分隊メンバーのみ蘇生できます(またはAEDを使用)",
   "squadtp.msg.aed_charged": "AEDチャージ完了 — 倒れたプレイヤーに向けて離すと蘇生",
   "squadtp.msg.aed_no_target": "前方に倒れたプレイヤーがいません",
+  "squadtp.msg.aed_killed": "%sにとどめを刺した",
   "squadtp.msg.aed_on_cooldown": "AEDはクールダウン中です(残り%s秒)。",
   "squadtp.msg.you_are_downed": "ダウン中はテレポートできません。",
   "squadtp.hud.downed": "ダウン",

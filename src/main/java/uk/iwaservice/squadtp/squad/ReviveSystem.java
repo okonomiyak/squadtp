@@ -23,7 +23,8 @@ import java.util.UUID;
  * holding right-click on them, same as always. The AED item instead works by
  * charge and release: hold right-click to charge, release while aiming at a
  * downed player to revive instantly (see {@link #aedShock}); for non-squad
- * revivers it then goes on cooldown. Letting go or stepping away cancels a channel. The downed
+ * revivers it then goes on cooldown. Shocking a living enemy downs them, and
+ * with aedTeamOnlyRevive a non-allied downed player is killed instead. Letting go or stepping away cancels a channel. The downed
  * player dies for real when the timeout expires. All transitions happen here
  * on the server; clients only render state received via packets.
  */
@@ -120,7 +121,11 @@ public final class ReviveSystem {
         session.lastRefreshTick = server.getTickCount();
     }
 
-    /** AED release: revives the downed player in front of the reviver instantly (no channel). */
+    /**
+     * AED release: shocks the nearest player in front of the reviver. A downed player is revived instantly
+     * (no channel), or killed if {@code aedTeamOnlyRevive} is on and they are not an ally. A living enemy is
+     * hit with a lethal player attack (so it downs them); a living ally is ignored.
+     */
     public static void aedShock(ServerPlayer reviver) {
         MinecraftServer server = reviver.server;
         SquadManager manager = SquadManager.get(server);
@@ -140,7 +145,8 @@ public final class ReviveSystem {
         double best = Double.MAX_VALUE;
         for (ServerPlayer p : reviver.level().getEntitiesOfClass(ServerPlayer.class,
                 new net.minecraft.world.phys.AABB(from, to).inflate(1.5),
-                p -> p != reviver && isDowned(p.getUUID()))) {
+                // a living ally in the way doesn't block the shot
+                p -> p != reviver && (isDowned(p.getUUID()) || !isAedAlly(manager, reviver, p)))) {
             // inflated: downed players are prone, so be lenient
             java.util.Optional<net.minecraft.world.phys.Vec3> hit = p.getBoundingBox().inflate(0.5).clip(from, to);
             if (hit.isPresent() && from.distanceToSqr(hit.get()) < best) {
@@ -152,15 +158,40 @@ public final class ReviveSystem {
             reviver.displayClientMessage(Component.translatable("squadtp.msg.aed_no_target"), true);
             return;
         }
-        boolean aedBypass = !Config.ALLOW_NON_SQUAD_REVIVE.get();
-        if (aedBypass) {
-            Squad squad = manager.getSquadOf(target.getUUID());
-            aedBypass = squad == null || !squad.isMember(reviver.getUUID());
+        Squad squad = manager.getSquadOf(target.getUUID());
+        boolean squadMate = squad != null && squad.isMember(reviver.getUUID());
+        boolean ally = squadMate || reviver.isAlliedTo(target);
+        if (!isDowned(target.getUUID())) {
+            // Normal PvP rules apply; a lethal hit is turned into the downed state by onLivingDeath.
+            if (target.hurt(reviver.damageSources().playerAttack(reviver), Float.MAX_VALUE)) {
+                aedSound(target);
+                reviver.getCooldowns().addCooldown(ModRegistry.AED_ITEM.get(), Config.AED_COOLDOWN_SECONDS.get() * 20);
+            }
+            return;
         }
+        if (Config.AED_TEAM_ONLY_REVIVE.get() && !ally) {
+            forceDeath(target);
+            aedSound(target);
+            reviver.getCooldowns().addCooldown(ModRegistry.AED_ITEM.get(), Config.AED_COOLDOWN_SECONDS.get() * 20);
+            reviver.displayClientMessage(Component.translatable("squadtp.msg.aed_killed",
+                    target.getGameProfile().getName()), true);
+            return;
+        }
+        boolean aedBypass = !Config.ALLOW_NON_SQUAD_REVIVE.get() && !squadMate;
         SESSIONS.remove(reviver.getUUID());
+        aedSound(target);
+        complete(reviver, target, aedBypass);
+    }
+
+    /** Same squad, or allied through vanilla teams (conquest's teams). */
+    private static boolean isAedAlly(SquadManager manager, ServerPlayer reviver, ServerPlayer other) {
+        Squad squad = manager.getSquadOf(other.getUUID());
+        return (squad != null && squad.isMember(reviver.getUUID())) || reviver.isAlliedTo(other);
+    }
+
+    private static void aedSound(ServerPlayer target) {
         target.level().playSound(null, target.blockPosition(),
                 net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.5f);
-        complete(reviver, target, aedBypass);
     }
 
     /** Runs every server tick: downed countdowns and revive channel progress. */

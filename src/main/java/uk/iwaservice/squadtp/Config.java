@@ -19,6 +19,7 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue REVIVE_INVULN_SECONDS;
     public static final ForgeConfigSpec.BooleanValue ALLOW_NON_SQUAD_REVIVE;
     public static final ForgeConfigSpec.IntValue AED_COOLDOWN_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue AED_TEAM_ONLY_REVIVE;
     public static final ForgeConfigSpec.BooleanValue APPROACH_ALERT_ENABLED;
     public static final ForgeConfigSpec.IntValue APPROACH_ALERT_RADIUS;
     public static final ForgeConfigSpec.IntValue GIVE_UP_HOLD_TICKS;
@@ -112,6 +113,9 @@ public final class Config {
         AED_COOLDOWN_SECONDS = b
                 .comment("Cooldown (seconds) before the AED item's cross-squad/no-squad revive bypass can be used again.")
                 .defineInRange("aedCooldownSeconds", 5, 0, 3600);
+        AED_TEAM_ONLY_REVIVE = b
+                .comment("If true, the AED only revives allies (same squad or vanilla team); shocking any other downed player kills them.")
+                .define("aedTeamOnlyRevive", false);
         APPROACH_ALERT_ENABLED = b
                 .comment("While downed, show an action-bar + sound alert when a squad member's synced",
                         "position first comes within approachAlertRadius of you.")

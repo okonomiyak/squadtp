@@ -19,7 +19,10 @@ import uk.iwaservice.squadtp.squad.ReviveSystem;
 
 import java.util.function.Consumer;
 
-/** Revive tool: hold right-click to charge, release while aiming at a downed player to shock them back. */
+/**
+ * Revive tool: hold right-click to charge, release while aiming at a downed player to shock them back.
+ * Aimed at a living non-ally it downs them instead; see {@link ReviveSystem#aedShock}.
+ */
 public class AedItem extends Item {
 
     /** Charge time (1.5 s); hardcoded because the client renderer needs the same value. */
