@@ -63,7 +63,6 @@ public class AedItem extends Item {
     @Override
     public void releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remaining) {
         if (entity instanceof ServerPlayer sp && getUseDuration(stack) - remaining >= CHARGE_TICKS) {
-            level.playSound(null, sp.blockPosition(), uk.iwaservice.squadtp.ModRegistry.AED_USE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             ReviveSystem.aedShock(sp);
         }
     }

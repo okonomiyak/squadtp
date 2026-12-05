@@ -129,7 +129,6 @@
   "squadtp.msg.revived": "%s が %s を蘇生した!",
   "squadtp.msg.revive_not_allowed": "分隊メンバーのみ蘇生できます(またはAEDを使用)",
   "subtitles.squadtp.aed_charged": "AEDチャージ完了",
-  "subtitles.squadtp.aed_use": "AED放電",
   "subtitles.squadtp.aed_shock": "AEDショック",
   "squadtp.msg.aed_charged": "AEDチャージ完了 — 倒れたプレイヤーに向けて離すと蘇生",
   "squadtp.msg.aed_no_target": "前方に倒れたプレイヤーがいません",
