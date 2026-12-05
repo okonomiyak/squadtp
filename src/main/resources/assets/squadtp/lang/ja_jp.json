@@ -145,6 +145,7 @@
   "key.squadtp.give_up": "諦める(ダウン中)",
   "squadtp.hud.giveup_hint": "%s キー長押しで諦める",
   "squadtp.msg.not_downed": "ダウン中のみ使用できます。",
+  "squadtp.msg.giveup_reviving": "蘇生中は諦められません。",
   "squadtp.msg.spawn_danger": "スポーン先の近くに敵がいるためスポーンできません。",
   "squadtp.msg.target_downed": "%s はダウン中のためテレポートできません。",
   "squadtp.feature.beacon": "リスポーンビーコン",

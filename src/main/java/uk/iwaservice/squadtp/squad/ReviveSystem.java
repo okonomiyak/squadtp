@@ -64,6 +64,11 @@ public final class ReviveSystem {
         return DOWNED.containsKey(player);
     }
 
+    /** True while someone is channeling a revive on this player (downed timer paused, give-up blocked). */
+    public static boolean isBeingRevived(UUID player) {
+        return SESSIONS.values().stream().anyMatch(s -> s.target.equals(player));
+    }
+
     /** Puts the player into the downed state instead of dying. */
     public static void enterDowned(ServerPlayer player) {
         DownedData data = new DownedData(Config.DOWNED_TIMEOUT_SECONDS.get() * 20);
@@ -204,7 +209,7 @@ public final class ReviveSystem {
                 downed.remove(); // logout is handled in onLogout; this is just a safety net
                 continue;
             }
-            if (--entry.getValue().remainingTicks <= 0) {
+            if (!isBeingRevived(entry.getKey()) && --entry.getValue().remainingTicks <= 0) {
                 downed.remove();
                 // Entry is already removed, so onPlayerDeath won't send the clear packet - do it here.
                 player.setForcedPose(null);

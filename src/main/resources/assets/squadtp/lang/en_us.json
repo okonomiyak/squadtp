@@ -145,6 +145,7 @@
   "key.squadtp.give_up": "Give Up (while downed)",
   "squadtp.hud.giveup_hint": "Hold %s to give up",
   "squadtp.msg.not_downed": "Only usable while downed.",
+  "squadtp.msg.giveup_reviving": "Can't give up while being revived.",
   "squadtp.msg.spawn_danger": "Cannot spawn there: enemies are nearby.",
   "squadtp.msg.target_downed": "%s is downed; you cannot teleport to them.",
   "squadtp.feature.beacon": "Respawn beacon",

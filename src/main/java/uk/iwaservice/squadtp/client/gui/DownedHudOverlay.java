@@ -31,10 +31,12 @@ public class DownedHudOverlay implements IGuiOverlay {
             graphics.drawCenteredString(font,
                     Component.translatable("squadtp.hud.downed_hint", (remaining + 19) / 20),
                     width / 2, height / 2 - 34, 0xFFAAAA);
-            graphics.drawCenteredString(font,
-                    Component.translatable("squadtp.hud.giveup_hint",
-                            uk.iwaservice.squadtp.client.ClientModEvents.GIVE_UP.getTranslatedKeyMessage()),
-                    width / 2, height / 2 - 22, 0x999999);
+            if (ClientReviveData.getReviveProgressTicks() < 0) {
+                graphics.drawCenteredString(font,
+                        Component.translatable("squadtp.hud.giveup_hint",
+                                uk.iwaservice.squadtp.client.ClientModEvents.GIVE_UP.getTranslatedKeyMessage()),
+                        width / 2, height / 2 - 22, 0x999999);
+            }
             int hold = ClientReviveData.getGiveUpHoldTicks();
             if (hold > 0) {
                 int barWidth = 60;

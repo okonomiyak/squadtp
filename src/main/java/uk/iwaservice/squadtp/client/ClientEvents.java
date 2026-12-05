@@ -41,7 +41,7 @@ public final class ClientEvents {
             // drain click buffer; hold detection below uses isDown()
         }
         if (mc.player != null && ClientReviveData.getDownedRemainingTicks() >= 0
-                && ClientModEvents.GIVE_UP.isDown()) {
+                && ClientReviveData.getReviveProgressTicks() < 0 && ClientModEvents.GIVE_UP.isDown()) {
             if (ClientReviveData.incrementGiveUpHold() >= uk.iwaservice.squadtp.Config.GIVE_UP_HOLD_TICKS.get()) {
                 mc.player.connection.sendCommand("squad giveup");
             }
