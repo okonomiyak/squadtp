@@ -191,7 +191,7 @@ public final class ReviveSystem {
 
     private static void aedSound(ServerPlayer target) {
         target.level().playSound(null, target.blockPosition(),
-                net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.5f);
+                ModRegistry.AED_SHOCK.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     /** Runs every server tick: downed countdowns and revive channel progress. */

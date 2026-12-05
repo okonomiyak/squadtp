@@ -4,7 +4,6 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -56,7 +55,7 @@ public class AedItem extends Item {
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
         if (entity instanceof ServerPlayer sp && getUseDuration(stack) - remaining == CHARGE_TICKS) {
-            sp.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.get(), SoundSource.PLAYERS, 1.0f, 2.0f);
+            sp.playNotifySound(uk.iwaservice.squadtp.ModRegistry.AED_CHARGED.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             sp.displayClientMessage(Component.translatable("squadtp.msg.aed_charged"), true);
         }
     }

@@ -1,0 +1,10 @@
+{
+  "aed_charged": {
+    "subtitle": "subtitles.squadtp.aed_charged",
+    "sounds": ["squadtp:aed_charged"]
+  },
+  "aed_shock": {
+    "subtitle": "subtitles.squadtp.aed_shock",
+    "sounds": ["squadtp:aed_shock"]
+  }
+}

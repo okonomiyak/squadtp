@@ -1,5 +1,7 @@
 package uk.iwaservice.squadtp;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -25,6 +27,10 @@ public final class ModRegistry {
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, SquadTp.MODID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, SquadTp.MODID);
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, SquadTp.MODID);
+
+    public static final RegistryObject<SoundEvent> AED_CHARGED = sound("aed_charged");
+    public static final RegistryObject<SoundEvent> AED_SHOCK = sound("aed_shock");
 
     public static final RegistryObject<Block> DUMMY_PLAYER = BLOCKS.register("dummy_player",
             () -> new DummyPlayerBlock(BlockBehaviour.Properties.of()
@@ -58,6 +64,11 @@ public final class ModRegistry {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITY_TYPES.register(modBus);
+        SOUNDS.register(modBus);
+    }
+
+    private static RegistryObject<SoundEvent> sound(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(SquadTp.MODID, name)));
     }
 
     private ModRegistry() {}
