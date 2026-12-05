@@ -138,6 +138,7 @@
   "squadtp.hud.downed": "ダウン",
   "squadtp.hud.downed_hint": "残り %s 秒 — 仲間の蘇生を待とう",
   "squadtp.hud.reviving": "蘇生中...",
+  "squadtp.hud.aed_approaching": "%s がAEDを持って接近中 (%sm)",
   "squadtp.hud.approaching": "%s が接近中 (%sm)",
   "squadtp.feature.revive": "蘇生(ダウン)",
   "squadtp.msg.team_mismatch": "%s とは別のチームのため、同じ分隊に入れません。",

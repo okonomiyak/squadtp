@@ -138,6 +138,7 @@
   "squadtp.hud.downed": "DOWNED",
   "squadtp.hud.downed_hint": "%ss left - wait for a squadmate to revive you",
   "squadtp.hud.reviving": "Reviving...",
+  "squadtp.hud.aed_approaching": "%s is approaching with an AED (%sm)",
   "squadtp.hud.approaching": "%s is approaching (%sm)",
   "squadtp.feature.revive": "Revive (downed state)",
   "squadtp.msg.team_mismatch": "You cannot share a squad with %s: different scoreboard teams.",
