@@ -111,8 +111,8 @@ public final class Config {
                 .comment("If true, players outside the squad may also revive downed players.")
                 .define("allowNonSquadRevive", false);
         AED_COOLDOWN_SECONDS = b
-                .comment("Cooldown (seconds) before the AED item's cross-squad/no-squad revive bypass can be used again.")
-                .defineInRange("aedCooldownSeconds", 5, 0, 3600);
+                .comment("Cooldown (seconds) after any AED shock that does something: a non-squad revive, downing an enemy, or a kill (aedTeamOnlyRevive).")
+                .defineInRange("aedCooldownSeconds", 1, 0, 3600);
         AED_TEAM_ONLY_REVIVE = b
                 .comment("If true, the AED only revives allies (same squad or vanilla team); shocking any other downed player kills them.")
                 .define("aedTeamOnlyRevive", false);
