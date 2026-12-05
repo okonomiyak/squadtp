@@ -128,6 +128,8 @@
   "squadtp.msg.downed_broadcast": "%s is down!",
   "squadtp.msg.revived": "%s revived %s!",
   "squadtp.msg.revive_not_allowed": "Only squad members can revive (or use an AED)",
+  "squadtp.msg.aed_charged": "AED charged - release while aiming at a downed player",
+  "squadtp.msg.aed_no_target": "No downed player in front of you",
   "squadtp.msg.aed_on_cooldown": "The AED is recharging (%ss left).",
   "squadtp.msg.you_are_downed": "You cannot teleport while downed.",
   "squadtp.hud.downed": "DOWNED",

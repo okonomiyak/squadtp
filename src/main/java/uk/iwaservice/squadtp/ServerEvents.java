@@ -224,6 +224,10 @@ public final class ServerEvents {
         }
         event.setCanceled(true);
         event.setCancellationResult(net.minecraft.world.InteractionResult.CONSUME);
+        // AED = charge (use) and release; only the bare-hand squad revive is a channel.
+        if (reviver.getMainHandItem().is(uk.iwaservice.squadtp.ModRegistry.AED_ITEM.get())) {
+            return;
+        }
         ReviveSystem.handleInteract(reviver, target);
     }
 

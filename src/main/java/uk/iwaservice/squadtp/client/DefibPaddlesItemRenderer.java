@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import uk.iwaservice.squadtp.SquadTp;
+import uk.iwaservice.squadtp.item.AedItem;
 
 /**
  * Forge 1.20.1 / no GeckoLib.
@@ -48,12 +49,14 @@ public class DefibPaddlesItemRenderer extends BlockEntityWithoutLevelRenderer {
         }
 
         LocalPlayer p = mc.player;
-        boolean rubbing = p != null && mc.screen == null && mc.options.keyUse.isDown()
-                && (p.getMainHandItem().is(stack.getItem()) || p.getOffhandItem().is(stack.getItem()));
+        boolean using = p != null && p.isUsingItem() && p.getUseItem().is(stack.getItem());
+        int ticks = using ? p.getTicksUsingItem() : 0;
+        boolean rubbing = using && ticks < AedItem.CHARGE_TICKS;   // charging: rub
+        boolean touching = using;                                   // charged: together and still
         float seconds = p == null ? 0f : (p.tickCount + mc.getFrameTime()) / 20f;
         float s = rubbing ? Mth.sin(seconds / PERIOD * Mth.TWO_PI) : 0f;
-        float x = rubbing ? TOUCH : APART;
-        float y = rubbing ? 0f : -0.8f;
+        float x = touching ? TOUCH : APART;
+        float y = touching ? 0f : -0.8f;
 
         // sternum (right) and apex (left) move in opposite directions
         part(mc.getModelManager().getModel(STERNUM), stack, pose, vc, light, overlay, x, y + 1.8f * s, -0.7f * s, -3f * s);

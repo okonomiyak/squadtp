@@ -20,9 +20,10 @@ import java.util.UUID;
  *
  * A lethal hit puts any player into a "downed" state (health pinned at 1,
  * heavy slowness) instead of killing them. Squad mates channel a revive by
- * holding right-click on them, same as always; anyone else needs the AED
- * item in hand to do the same (see {@link #handleInteract}), which then goes
- * on cooldown. Letting go or stepping away cancels the cast. The downed
+ * holding right-click on them, same as always. The AED item instead works by
+ * charge and release: hold right-click to charge, release while aiming at a
+ * downed player to revive instantly (see {@link #aedShock}); for non-squad
+ * revivers it then goes on cooldown. Letting go or stepping away cancels a channel. The downed
  * player dies for real when the timeout expires. All transitions happen here
  * on the server; clients only render state received via packets.
  */
@@ -117,6 +118,49 @@ public final class ReviveSystem {
             SESSIONS.put(reviver.getUUID(), session);
         }
         session.lastRefreshTick = server.getTickCount();
+    }
+
+    /** AED release: revives the downed player in front of the reviver instantly (no channel). */
+    public static void aedShock(ServerPlayer reviver) {
+        MinecraftServer server = reviver.server;
+        SquadManager manager = SquadManager.get(server);
+        if (!manager.isEnabled(SquadFeature.REVIVE) || isDowned(reviver.getUUID())
+                || reviver.getCooldowns().isOnCooldown(ModRegistry.AED_ITEM.get())) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 from = reviver.getEyePosition();
+        net.minecraft.world.phys.Vec3 to = from.add(reviver.getLookAngle().scale(4.0));
+        net.minecraft.world.phys.HitResult block = reviver.level().clip(new net.minecraft.world.level.ClipContext(
+                from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, reviver));
+        if (block.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            to = block.getLocation();
+        }
+        ServerPlayer target = null;
+        double best = Double.MAX_VALUE;
+        for (ServerPlayer p : reviver.level().getEntitiesOfClass(ServerPlayer.class,
+                new net.minecraft.world.phys.AABB(from, to).inflate(1.5),
+                p -> p != reviver && isDowned(p.getUUID()))) {
+            // inflated: downed players are prone, so be lenient
+            java.util.Optional<net.minecraft.world.phys.Vec3> hit = p.getBoundingBox().inflate(0.5).clip(from, to);
+            if (hit.isPresent() && from.distanceToSqr(hit.get()) < best) {
+                best = from.distanceToSqr(hit.get());
+                target = p;
+            }
+        }
+        if (target == null) {
+            reviver.displayClientMessage(Component.translatable("squadtp.msg.aed_no_target"), true);
+            return;
+        }
+        boolean aedBypass = !Config.ALLOW_NON_SQUAD_REVIVE.get();
+        if (aedBypass) {
+            Squad squad = manager.getSquadOf(target.getUUID());
+            aedBypass = squad == null || !squad.isMember(reviver.getUUID());
+        }
+        SESSIONS.remove(reviver.getUUID());
+        target.level().playSound(null, target.blockPosition(),
+                net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_IMPACT, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.5f);
+        complete(reviver, target, aedBypass);
     }
 
     /** Runs every server tick: downed countdowns and revive channel progress. */
