@@ -43,7 +43,12 @@ public class DefibPaddlesItemRenderer extends BlockEntityWithoutLevelRenderer {
         Minecraft mc = Minecraft.getInstance();
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
 
-        if (!ctx.firstPerson()) {                      // GUI, 3rd person, ground: both paddles together
+        if (ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) {
+            // one paddle per hand: this is the holding hand's (STERNUM); AedOffhandLayer draws APEX in the other hand
+            renderHeld(false, ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND, stack, pose, vc, light, overlay);
+            return;
+        }
+        if (!ctx.firstPerson()) {                      // GUI, ground, fixed: both paddles together
             mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(PAIR), stack, light, overlay, pose, vc);
             return;
         }
@@ -61,6 +66,24 @@ public class DefibPaddlesItemRenderer extends BlockEntityWithoutLevelRenderer {
         // sternum (right) and apex (left) move in opposite directions
         part(mc.getModelManager().getModel(STERNUM), stack, pose, vc, light, overlay, x, y + 1.8f * s, -0.7f * s, -3f * s);
         part(mc.getModelManager().getModel(APEX), stack, pose, vc, light, overlay, -x, y - 1.8f * s, 0.7f * s, 3f * s);
+    }
+
+    /**
+     * Third person single paddle. Expects the pose after the display transform and translate(-0.5): the origin of
+     * the display transform (the fist) is at (0.5,0.5,0.5). The handle centre (model units: x 8.8 sternum / 7.2 apex,
+     * y 0.6, z 8) is moved onto the fist; the pad (sternum x=6.3, apex x=9.7) must face the body centre, which is
+     * item -x for the right hand and +x for the left, so the model is turned 180 deg about the handle when it
+     * would face outward.
+     */
+    public static void renderHeld(boolean apex, boolean leftHand, ItemStack stack, PoseStack pose,
+                                  VertexConsumer vc, int light, int overlay) {
+        Minecraft mc = Minecraft.getInstance();
+        pose.pushPose();
+        pose.translate(0.5f, 0.5f, 0.5f);
+        if (apex != leftHand) pose.mulPose(Axis.YP.rotationDegrees(180f));
+        pose.translate(-(apex ? 7.2f : 8.8f) * PX, -0.6f * PX, -8f * PX);
+        mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(apex ? APEX : STERNUM), stack, light, overlay, pose, vc);
+        pose.popPose();
     }
 
     private static void part(BakedModel model, ItemStack stack, PoseStack pose, VertexConsumer vc,

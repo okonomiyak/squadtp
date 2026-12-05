@@ -51,5 +51,13 @@ public final class ClientModEvents {
         event.register(DefibPaddlesItemRenderer.APEX);
     }
 
+    @SubscribeEvent
+    public static void onAddLayers(net.minecraftforge.client.event.EntityRenderersEvent.AddLayers event) {
+        for (String skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.player.PlayerRenderer r = event.getSkin(skin);
+            if (r != null) r.addLayer(new AedOffhandLayer(r));
+        }
+    }
+
     private ClientModEvents() {}
 }
