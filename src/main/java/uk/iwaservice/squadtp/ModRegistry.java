@@ -30,6 +30,8 @@ public final class ModRegistry {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, SquadTp.MODID);
 
     public static final RegistryObject<SoundEvent> AED_CHARGED = sound("aed_charged");
+    /** Any charged release; {@link #AED_SHOCK} plays on top when it hits someone. */
+    public static final RegistryObject<SoundEvent> AED_USE = sound("aed_use");
     public static final RegistryObject<SoundEvent> AED_SHOCK = sound("aed_shock");
 
     public static final RegistryObject<Block> DUMMY_PLAYER = BLOCKS.register("dummy_player",

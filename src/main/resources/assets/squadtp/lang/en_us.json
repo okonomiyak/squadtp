@@ -129,6 +129,7 @@
   "squadtp.msg.revived": "%s revived %s!",
   "squadtp.msg.revive_not_allowed": "Only squad members can revive (or use an AED)",
   "subtitles.squadtp.aed_charged": "AED charges",
+  "subtitles.squadtp.aed_use": "AED discharges",
   "subtitles.squadtp.aed_shock": "AED shock",
   "squadtp.msg.aed_charged": "AED charged - release while aiming at a downed player",
   "squadtp.msg.aed_no_target": "No downed player in front of you",
