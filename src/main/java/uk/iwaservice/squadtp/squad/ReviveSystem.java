@@ -148,15 +148,23 @@ public final class ReviveSystem {
         }
         ServerPlayer target = null;
         double best = Double.MAX_VALUE;
+        boolean bestIsDownedAlly = false;
         for (ServerPlayer p : reviver.level().getEntitiesOfClass(ServerPlayer.class,
                 new net.minecraft.world.phys.AABB(from, to).inflate(1.5),
                 // a living ally in the way doesn't block the shot
                 p -> p != reviver && (isDowned(p.getUUID()) || !isAedAlly(manager, reviver, p)))) {
             // inflated: downed players are prone, so be lenient
             java.util.Optional<net.minecraft.world.phys.Vec3> hit = p.getBoundingBox().inflate(0.5).clip(from, to);
-            if (hit.isPresent() && from.distanceToSqr(hit.get()) < best) {
-                best = from.distanceToSqr(hit.get());
+            if (hit.isEmpty()) {
+                continue;
+            }
+            // a downed ally anywhere on the ray wins over enemies; otherwise the nearest hit
+            boolean downedAlly = isDowned(p.getUUID()) && isAedAlly(manager, reviver, p);
+            double dist = from.distanceToSqr(hit.get());
+            if ((downedAlly && !bestIsDownedAlly) || (downedAlly == bestIsDownedAlly && dist < best)) {
+                best = dist;
                 target = p;
+                bestIsDownedAlly = downedAlly;
             }
         }
         if (target == null) {
