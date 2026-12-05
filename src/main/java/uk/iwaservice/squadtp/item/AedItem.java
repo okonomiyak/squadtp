@@ -1,5 +1,6 @@
 package uk.iwaservice.squadtp.item;
 
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -71,11 +72,30 @@ public class AedItem extends Item {
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
         consumer.accept(new IClientItemExtensions() {
             private DefibPaddlesItemRenderer renderer;
+            private HumanoidModel.ArmPose armPose;
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
                 if (renderer == null) renderer = new DefibPaddlesItemRenderer();
                 return renderer;
+            }
+
+            @Override
+            public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+                if (armPose == null) {
+                    // Called for the holding arm only (the other arm is EMPTY and posed first), so pose both here.
+                    armPose = HumanoidModel.ArmPose.create("SQUADTP_AED", true, (model, e, arm) -> {
+                        float x = -0.9f + model.head.xRot * 0.3f;
+                        if (e.isUsingItem() && e.getUseItem().getItem() instanceof AedItem) x -= 0.25f;
+                        model.rightArm.xRot = x;
+                        model.leftArm.xRot = x;
+                        model.rightArm.yRot = -0.35f;
+                        model.leftArm.yRot = 0.35f;
+                        model.rightArm.zRot = 0f;
+                        model.leftArm.zRot = 0f;
+                    });
+                }
+                return armPose;
             }
         });
     }
