@@ -1,0 +1,73 @@
+package uk.iwaservice.squadtp.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import uk.iwaservice.squadtp.SquadTp;
+
+/**
+ * Forge 1.20.1 / no GeckoLib.
+ * Renders the two paddle models separately so they can rub against each other in first person.
+ * - Register the 3 models in ModelEvent.RegisterAdditional (PAIR, STERNUM, APEX).
+ * - Item model "item/defibrillator.json" uses parent builtin/entity.
+ */
+public class DefibPaddlesItemRenderer extends BlockEntityWithoutLevelRenderer {
+    public static final ResourceLocation PAIR = new ResourceLocation(SquadTp.MODID, "item/defib_paddles");
+    public static final ResourceLocation STERNUM = new ResourceLocation(SquadTp.MODID, "item/defib_sternum");
+    public static final ResourceLocation APEX = new ResourceLocation(SquadTp.MODID, "item/defib_apex");
+
+    private static final float PX = 1f / 16f;      // one model unit in blocks
+    private static final float PERIOD = 0.45f;     // seconds per rub cycle
+    private static final float TOUCH = 2.2f;       // x offset (model units) where the contact faces meet
+    private static final float APART = 5.0f;       // x offset when idle (paddles held apart)
+
+    public DefibPaddlesItemRenderer() {
+        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
+    }
+
+    @Override
+    public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack pose,
+                             MultiBufferSource buffers, int light, int overlay) {
+        Minecraft mc = Minecraft.getInstance();
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+
+        if (!ctx.firstPerson()) {                      // GUI, 3rd person, ground: both paddles together
+            mc.getItemRenderer().renderModelLists(mc.getModelManager().getModel(PAIR), stack, light, overlay, pose, vc);
+            return;
+        }
+
+        LocalPlayer p = mc.player;
+        boolean rubbing = p != null && mc.screen == null && mc.options.keyUse.isDown()
+                && (p.getMainHandItem().is(stack.getItem()) || p.getOffhandItem().is(stack.getItem()));
+        float seconds = p == null ? 0f : (p.tickCount + mc.getFrameTime()) / 20f;
+        float s = rubbing ? Mth.sin(seconds / PERIOD * Mth.TWO_PI) : 0f;
+        float x = rubbing ? TOUCH : APART;
+        float y = rubbing ? 0f : -0.8f;
+
+        // sternum (right) and apex (left) move in opposite directions
+        part(mc.getModelManager().getModel(STERNUM), stack, pose, vc, light, overlay, x, y + 1.8f * s, -0.7f * s, -3f * s);
+        part(mc.getModelManager().getModel(APEX), stack, pose, vc, light, overlay, -x, y - 1.8f * s, 0.7f * s, 3f * s);
+    }
+
+    private static void part(BakedModel model, ItemStack stack, PoseStack pose, VertexConsumer vc,
+                             int light, int overlay, float x, float y, float z, float rotX) {
+        pose.pushPose();
+        pose.translate(x * PX, y * PX, z * PX);
+        pose.translate(0.5f, 0.5f, 0.5f);
+        pose.mulPose(Axis.XP.rotationDegrees(rotX));
+        pose.translate(-0.5f, -0.5f, -0.5f);
+        Minecraft.getInstance().getItemRenderer().renderModelLists(model, stack, light, overlay, pose, vc);
+        pose.popPose();
+    }
+}

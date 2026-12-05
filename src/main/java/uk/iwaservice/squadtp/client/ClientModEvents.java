@@ -44,5 +44,12 @@ public final class ClientModEvents {
         event.registerEntityRenderer(uk.iwaservice.squadtp.ModRegistry.RESPAWN_BEACON.get(), RespawnBeaconRenderer::new);
     }
 
+    @SubscribeEvent
+    public static void onRegisterAdditionalModels(net.minecraftforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(DefibPaddlesItemRenderer.PAIR);
+        event.register(DefibPaddlesItemRenderer.STERNUM);
+        event.register(DefibPaddlesItemRenderer.APEX);
+    }
+
     private ClientModEvents() {}
 }
