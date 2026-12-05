@@ -7,7 +7,7 @@
  "display": {
   "thirdperson_righthand": {
    "rotation": [
-    -45,
+    45,
     0,
     0
    ],
@@ -17,14 +17,14 @@
     0
    ],
    "scale": [
-    0.75,
-    0.75,
-    0.75
+    0.525,
+    0.525,
+    0.525
    ]
   },
   "thirdperson_lefthand": {
    "rotation": [
-    -45,
+    45,
     0,
     0
    ],
@@ -34,9 +34,9 @@
     0
    ],
    "scale": [
-    0.75,
-    0.75,
-    0.75
+    0.525,
+    0.525,
+    0.525
    ]
   },
   "firstperson_righthand": {
