@@ -1,6 +1,8 @@
 package uk.iwaservice.squadtp;
 
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
@@ -25,6 +27,10 @@ public final class ModRegistry {
             DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, SquadTp.MODID);
     public static final DeferredRegister<EntityType<?>> ENTITY_TYPES =
             DeferredRegister.create(BuiltInRegistries.ENTITY_TYPE, SquadTp.MODID);
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, SquadTp.MODID);
+
+    public static final DeferredHolder<SoundEvent, SoundEvent> AED_CHARGED = sound("aed_charged");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AED_SHOCK = sound("aed_shock");
 
     public static final DeferredHolder<Block, DummyPlayerBlock> DUMMY_PLAYER = BLOCKS.register("dummy_player",
             () -> new DummyPlayerBlock(BlockBehaviour.Properties.of()
@@ -51,13 +57,18 @@ public final class ModRegistry {
 
     /** Reusable revive tool; see {@link uk.iwaservice.squadtp.squad.ReviveSystem}. */
     public static final DeferredHolder<Item, Item> AED_ITEM = ITEMS.register("aed",
-            () -> new Item(new Item.Properties().stacksTo(1)));
+            () -> new uk.iwaservice.squadtp.item.AedItem(new Item.Properties().stacksTo(1)));
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         ENTITY_TYPES.register(modBus);
+        SOUNDS.register(modBus);
+    }
+
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(SquadTp.MODID, name)));
     }
 
     private ModRegistry() {}

@@ -46,5 +46,39 @@ public final class ClientModEvents {
         event.registerEntityRenderer(uk.iwaservice.squadtp.ModRegistry.RESPAWN_BEACON.get(), RespawnBeaconRenderer::new);
     }
 
+    @SubscribeEvent
+    public static void onRegisterAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(DefibPaddlesItemRenderer.PAIR);
+        event.register(DefibPaddlesItemRenderer.STERNUM);
+        event.register(DefibPaddlesItemRenderer.APEX);
+    }
+
+    @SubscribeEvent
+    public static void onAddLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) {
+        for (net.minecraft.client.resources.PlayerSkin.Model skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.player.PlayerRenderer r = event.getSkin(skin);
+            if (r != null) r.addLayer(new AedOffhandLayer(r));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRegisterClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            private DefibPaddlesItemRenderer renderer;
+
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) renderer = new DefibPaddlesItemRenderer();
+                return renderer;
+            }
+
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity,
+                    net.minecraft.world.InteractionHand hand, net.minecraft.world.item.ItemStack stack) {
+                return AedArmPose.PROXY.getValue();
+            }
+        }, uk.iwaservice.squadtp.ModRegistry.AED_ITEM.get());
+    }
+
     private ClientModEvents() {}
 }

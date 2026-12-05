@@ -20,9 +20,11 @@ import java.util.UUID;
  *
  * A lethal hit puts any player into a "downed" state (health pinned at 1,
  * heavy slowness) instead of killing them. Squad mates channel a revive by
- * holding right-click on them, same as always; anyone else needs the AED
- * item in hand to do the same (see {@link #handleInteract}), which then goes
- * on cooldown. Letting go or stepping away cancels the cast. The downed
+ * holding right-click on them, same as always. The AED item instead works by
+ * charge and release: hold right-click to charge, release while aiming at a
+ * downed player to revive instantly (see {@link #aedShock}); for non-squad
+ * revivers it then goes on cooldown. Shocking a living enemy downs them, and
+ * with aedTeamOnlyRevive a non-allied downed player is killed instead. Letting go or stepping away cancels a channel. The downed
  * player dies for real when the timeout expires. All transitions happen here
  * on the server; clients only render state received via packets.
  */
@@ -60,6 +62,11 @@ public final class ReviveSystem {
 
     public static boolean isDowned(UUID player) {
         return DOWNED.containsKey(player);
+    }
+
+    /** True while someone is channeling a revive on this player (downed timer paused, give-up blocked). */
+    public static boolean isBeingRevived(UUID player) {
+        return SESSIONS.values().stream().anyMatch(s -> s.target.equals(player));
     }
 
     /** Puts the player into the downed state instead of dying. */
@@ -119,6 +126,87 @@ public final class ReviveSystem {
         session.lastRefreshTick = server.getTickCount();
     }
 
+    /**
+     * AED release: shocks the nearest player in front of the reviver. A downed player is revived instantly
+     * (no channel), or killed if {@code aedTeamOnlyRevive} is on and they are not an ally. A living enemy is
+     * hit with a lethal player attack (so it downs them); a living ally is ignored.
+     */
+    public static void aedShock(ServerPlayer reviver) {
+        MinecraftServer server = reviver.server;
+        SquadManager manager = SquadManager.get(server);
+        if (!manager.isEnabled(SquadFeature.REVIVE) || isDowned(reviver.getUUID())
+                || reviver.getCooldowns().isOnCooldown(ModRegistry.AED_ITEM.get())) {
+            return;
+        }
+        net.minecraft.world.phys.Vec3 from = reviver.getEyePosition();
+        net.minecraft.world.phys.Vec3 to = from.add(reviver.getLookAngle().scale(4.0));
+        net.minecraft.world.phys.HitResult block = reviver.level().clip(new net.minecraft.world.level.ClipContext(
+                from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, reviver));
+        if (block.getType() != net.minecraft.world.phys.HitResult.Type.MISS) {
+            to = block.getLocation();
+        }
+        ServerPlayer target = null;
+        double best = Double.MAX_VALUE;
+        boolean bestIsDownedAlly = false;
+        for (ServerPlayer p : reviver.level().getEntitiesOfClass(ServerPlayer.class,
+                new net.minecraft.world.phys.AABB(from, to).inflate(1.5),
+                // a living ally in the way doesn't block the shot
+                p -> p != reviver && (isDowned(p.getUUID()) || !isAedAlly(manager, reviver, p)))) {
+            // inflated: downed players are prone, so be lenient
+            java.util.Optional<net.minecraft.world.phys.Vec3> hit = p.getBoundingBox().inflate(0.5).clip(from, to);
+            if (hit.isEmpty()) {
+                continue;
+            }
+            // a downed ally anywhere on the ray wins over enemies; otherwise the nearest hit
+            boolean downedAlly = isDowned(p.getUUID()) && isAedAlly(manager, reviver, p);
+            double dist = from.distanceToSqr(hit.get());
+            if ((downedAlly && !bestIsDownedAlly) || (downedAlly == bestIsDownedAlly && dist < best)) {
+                best = dist;
+                target = p;
+                bestIsDownedAlly = downedAlly;
+            }
+        }
+        if (target == null) {
+            reviver.displayClientMessage(Component.translatable("squadtp.msg.aed_no_target"), true);
+            return;
+        }
+        Squad squad = manager.getSquadOf(target.getUUID());
+        boolean squadMate = squad != null && squad.isMember(reviver.getUUID());
+        boolean ally = squadMate || reviver.isAlliedTo(target);
+        if (!isDowned(target.getUUID())) {
+            // Normal PvP rules apply; a lethal hit is turned into the downed state by onLivingDeath.
+            if (target.hurt(reviver.damageSources().playerAttack(reviver), Float.MAX_VALUE)) {
+                aedSound(target);
+                reviver.getCooldowns().addCooldown(ModRegistry.AED_ITEM.get(), Config.AED_COOLDOWN_SECONDS.get() * 20);
+            }
+            return;
+        }
+        if (Config.AED_TEAM_ONLY_REVIVE.get() && !ally) {
+            forceDeath(target);
+            aedSound(target);
+            reviver.getCooldowns().addCooldown(ModRegistry.AED_ITEM.get(), Config.AED_COOLDOWN_SECONDS.get() * 20);
+            reviver.displayClientMessage(Component.translatable("squadtp.msg.aed_killed",
+                    target.getGameProfile().getName()), true);
+            return;
+        }
+        boolean aedBypass = !Config.ALLOW_NON_SQUAD_REVIVE.get() && !squadMate;
+        SESSIONS.remove(reviver.getUUID());
+        aedSound(target);
+        complete(reviver, target, aedBypass);
+    }
+
+    /** Same squad, or allied through vanilla teams (conquest's teams). */
+    private static boolean isAedAlly(SquadManager manager, ServerPlayer reviver, ServerPlayer other) {
+        Squad squad = manager.getSquadOf(other.getUUID());
+        return (squad != null && squad.isMember(reviver.getUUID())) || reviver.isAlliedTo(other);
+    }
+
+    private static void aedSound(ServerPlayer target) {
+        target.level().playSound(null, target.blockPosition(),
+                ModRegistry.AED_SHOCK.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+    }
+
     /** Runs every server tick: downed countdowns and revive channel progress. */
     public static void tick(MinecraftServer server) {
         Iterator<Map.Entry<UUID, DownedData>> downed = DOWNED.entrySet().iterator();
@@ -129,7 +217,7 @@ public final class ReviveSystem {
                 downed.remove(); // logout is handled in onLogout; this is just a safety net
                 continue;
             }
-            if (--entry.getValue().remainingTicks <= 0) {
+            if (!isBeingRevived(entry.getKey()) && --entry.getValue().remainingTicks <= 0) {
                 downed.remove();
                 // Entry is already removed, so onPlayerDeath won't send the clear packet - do it here.
                 player.setForcedPose(null);

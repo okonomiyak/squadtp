@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "enum": "net/minecraft/client/model/HumanoidModel$ArmPose",
+      "name": "SQUADTP_AED",
+      "constructor": "(ZLnet/neoforged/neoforge/client/IArmPoseTransformer;)V",
+      "parameters": {
+        "class": "uk/iwaservice/squadtp/client/AedArmPose",
+        "field": "PROXY"
+      }
+    }
+  ]
+}

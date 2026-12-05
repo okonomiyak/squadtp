@@ -21,7 +21,7 @@ public final class ClientReviveData {
     }
 
     public static synchronized void tick() {
-        if (downedRemainingTicks > 0) {
+        if (downedRemainingTicks > 0 && reviveProgressTicks < 0) { // paused while being revived (mirrors server)
             downedRemainingTicks--;
         }
     }

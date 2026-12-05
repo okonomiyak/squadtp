@@ -171,6 +171,9 @@ public final class SquadCommand {
         if (!uk.iwaservice.squadtp.squad.ReviveSystem.isDowned(player.getUUID())) {
             return fail(ctx, "squadtp.msg.not_downed");
         }
+        if (uk.iwaservice.squadtp.squad.ReviveSystem.isBeingRevived(player.getUUID())) {
+            return fail(ctx, "squadtp.msg.giveup_reviving");
+        }
         uk.iwaservice.squadtp.squad.ReviveSystem.forceDeath(player);
         return 1;
     }

@@ -4,7 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Player;
 import uk.iwaservice.squadtp.Config;
+import uk.iwaservice.squadtp.ModRegistry;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -16,7 +18,8 @@ import java.util.UUID;
  * first time a squad member's synced position comes within range - a
  * "help is coming" cue. Purely client-side and cosmetic; it rides on the
  * position data the server already broadcasts every second, so it needs no
- * new packets.
+ * new packets. Non-squad allies (same vanilla team) get the same alert while
+ * they carry an AED, from the client's own view of nearby players.
  */
 public final class ApproachAlertTracker {
 
@@ -51,7 +54,22 @@ public final class ApproachAlertTracker {
             if (distSqr <= radiusSqr) {
                 stillInRange.add(uuid);
                 if (!inRange.contains(uuid)) {
-                    alert(mc, pos.name(), Math.sqrt(distSqr));
+                    alert(mc, "squadtp.hud.approaching", pos.name(), Math.sqrt(distSqr));
+                }
+            }
+        }
+        for (Player other : mc.level.players()) {
+            UUID uuid = other.getUUID();
+            if (uuid.equals(self) || stillInRange.contains(uuid) || SquadClientData.getPositions().containsKey(uuid)
+                    || !mc.player.isAlliedTo(other)
+                    || !(other.getMainHandItem().is(ModRegistry.AED_ITEM.get()) || other.getOffhandItem().is(ModRegistry.AED_ITEM.get()))) {
+                continue;
+            }
+            double distSqr = other.distanceToSqr(mc.player);
+            if (distSqr <= radiusSqr) {
+                stillInRange.add(uuid);
+                if (!inRange.contains(uuid)) {
+                    alert(mc, "squadtp.hud.aed_approaching", other.getGameProfile().getName(), Math.sqrt(distSqr));
                 }
             }
         }
@@ -59,9 +77,8 @@ public final class ApproachAlertTracker {
         inRange.addAll(stillInRange);
     }
 
-    private static void alert(Minecraft mc, String name, double distance) {
-        mc.player.displayClientMessage(
-                Component.translatable("squadtp.hud.approaching", name, (int) distance), true);
+    private static void alert(Minecraft mc, String key, String name, double distance) {
+        mc.player.displayClientMessage(Component.translatable(key, name, (int) distance), true);
         if (ClientConfig.BELL_SOUND_ENABLED.get()) {
             mc.player.playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f, 1.2f);
         }
