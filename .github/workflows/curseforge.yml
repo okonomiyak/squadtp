@@ -59,6 +59,12 @@ jobs:
         run: |
           version="${TAG#v}"
           jar="${JAR_PREFIX}-${{ matrix.mc }}-${{ matrix.loader }}-${version}.jar"
+          # single-line releases (e.g. a 1.20.1-only hotfix) attach one jar: skip the other line
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | grep -qxF "$jar"; then
+            echo "Skipped: $jar is not attached to $TAG" >> "$GITHUB_STEP_SUMMARY"
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p "$jar" -D dist
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body > changelog.md
           prerelease=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease)
@@ -70,6 +76,7 @@ jobs:
 
       - name: Skip if this jar was already uploaded for this tag
         id: guard
+        if: steps.release.outputs.missing != 'true'
         run: |
           job="${{ matrix.mc }}-${{ matrix.loader }}"
           runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/curseforge.yml/runs?per_page=100" \
@@ -85,7 +92,7 @@ jobs:
           done
 
       - name: Upload to CurseForge
-        if: steps.guard.outputs.skip != 'true' && !inputs.dry_run
+        if: steps.release.outputs.missing != 'true' && steps.guard.outputs.skip != 'true' && !inputs.dry_run
         uses: Kir-Antipov/mc-publish@v3.3
         with:
           curseforge-id: ${{ env.CURSEFORGE_ID }}
