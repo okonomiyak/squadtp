@@ -69,9 +69,23 @@ public class AedItem extends Item {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        // Must be created now (item registration), not lazily: HumanoidModel's compiled switch over ArmPose
+        // sizes its ordinal table on the first render, and a constant added after that crashes it (AIOOBE).
+        // Called for the holding arm only (the other arm is EMPTY and posed first), so pose both here.
+        HumanoidModel.ArmPose armPose = HumanoidModel.ArmPose.create("SQUADTP_AED", true, (model, e, arm) -> {
+            boolean charging = e.isUsingItem() && e.getUseItem().getItem() instanceof AedItem;
+            // one paddle per hand: forward and slightly apart; charging brings the pads together
+            float x = (charging ? -1.05f : -0.8f) + model.head.xRot * 0.3f;
+            float yaw = charging ? 0.45f : 0.15f;
+            model.rightArm.xRot = x;
+            model.leftArm.xRot = x;
+            model.rightArm.yRot = -yaw;
+            model.leftArm.yRot = yaw;
+            model.rightArm.zRot = 0f;
+            model.leftArm.zRot = 0f;
+        });
         consumer.accept(new IClientItemExtensions() {
             private DefibPaddlesItemRenderer renderer;
-            private HumanoidModel.ArmPose armPose;
 
             @Override
             public BlockEntityWithoutLevelRenderer getCustomRenderer() {
@@ -81,21 +95,6 @@ public class AedItem extends Item {
 
             @Override
             public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
-                if (armPose == null) {
-                    // Called for the holding arm only (the other arm is EMPTY and posed first), so pose both here.
-                    armPose = HumanoidModel.ArmPose.create("SQUADTP_AED", true, (model, e, arm) -> {
-                        boolean charging = e.isUsingItem() && e.getUseItem().getItem() instanceof AedItem;
-                        // one paddle per hand: forward and slightly apart; charging brings the pads together
-                        float x = (charging ? -1.05f : -0.8f) + model.head.xRot * 0.3f;
-                        float yaw = charging ? 0.45f : 0.15f;
-                        model.rightArm.xRot = x;
-                        model.leftArm.xRot = x;
-                        model.rightArm.yRot = -yaw;
-                        model.leftArm.yRot = yaw;
-                        model.rightArm.zRot = 0f;
-                        model.leftArm.zRot = 0f;
-                    });
-                }
                 return armPose;
             }
         });
